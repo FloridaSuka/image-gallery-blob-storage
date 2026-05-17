@@ -28,7 +28,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("signup")]
-    public async Task<IActionResult> Signup(SignupRequest request)
+    public async Task<ActionResult<AuthResponse>> Signup(SignupRequest request)
     {
         var existingUser = await _userManager.FindByEmailAsync(request.Email);
         if (existingUser is not null)
@@ -52,11 +52,7 @@ public class AuthController : ControllerBase
             });
         }
 
-        return StatusCode(StatusCodes.Status201Created, new SignupResponse
-        {
-            UserId = user.Id,
-            Email = user.Email
-        });
+        return StatusCode(StatusCodes.Status201Created, CreateAuthResponse(user));
     }
 
     [HttpPost("login")]
