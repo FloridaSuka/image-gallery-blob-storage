@@ -30,12 +30,12 @@ public class BlobService
             new BlobContainerClient(connectionString, containerName);
     }
 
-    public async Task<string> UploadAsync(IFormFile file)
+    public async Task<string> UploadAsync(IFormFile file, string blobName)
     {
         await EnsureContainerExistsAsync();
 
         var blobClient =
-            _containerClient.GetBlobClient(file.FileName);
+            _containerClient.GetBlobClient(blobName);
 
         using var stream = file.OpenReadStream();
 
@@ -61,62 +61,13 @@ public class BlobService
         return images;
     }
 
-    public async Task DeleteAsync(string fileName)
+    public async Task DeleteAsync(string blobName)
     {
         await EnsureContainerExistsAsync();
 
         var blobClient =
-            _containerClient.GetBlobClient(fileName);
+            _containerClient.GetBlobClient(blobName);
 
         await blobClient.DeleteIfExistsAsync();
-    }
-
-    public async Task<(Stream Content, string ContentType)> DownloadAsync(string fileName)
-    {
-        await EnsureContainerExistsAsync();
-
-        var blobClient =
-            _containerClient.GetBlobClient(fileName);
-
-        var exists = await blobClient.ExistsAsync();
-        if (!exists.Value)
-        {
-            throw new FileNotFoundException("The requested image was not found.", fileName);
-        }
-
-        var download = await blobClient.DownloadStreamingAsync();
-        var contentType = download.Value.Details.ContentType;
-
-        return (
-            download.Value.Content,
-            string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType);
-    }
-
-    private static string? GetSetting(
-        IConfiguration configuration,
-        string configurationKey,
-        params string[] environmentVariableNames)
-    {
-        foreach (var environmentVariableName in environmentVariableNames)
-        {
-            var environmentValue = Environment.GetEnvironmentVariable(environmentVariableName);
-            if (!string.IsNullOrWhiteSpace(environmentValue))
-            {
-                return environmentValue;
-            }
-        }
-
-        var configurationValue = configuration[configurationKey];
-        if (!string.IsNullOrWhiteSpace(configurationValue))
-        {
-            return configurationValue;
-        }
-
-        return null;
-    }
-
-    private async Task EnsureContainerExistsAsync()
-    {
-        await _containerClient.CreateIfNotExistsAsync();
     }
 }

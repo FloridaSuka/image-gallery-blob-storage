@@ -1,17 +1,27 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using ImageGallery.Api.Data;
+using ImageGallery.Api.Dtos.Images;
+using ImageGallery.Api.Models;
 using ImageGallery.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace ImageGallery.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class ImagesController : ControllerBase
 {
     private readonly BlobService _blobService;
+    private readonly AppDbContext _dbContext;
 
-    public ImagesController(BlobService blobService)
+    public ImagesController(BlobService blobService, AppDbContext dbContext)
     {
         _blobService = blobService;
+        _dbContext = dbContext;
     }
 
     [HttpPost("upload")]
@@ -22,38 +32,95 @@ public class ImagesController : ControllerBase
             return BadRequest("No file uploaded.");
         }
 
-        var imageUrl = await _blobService.UploadAsync(file);
+        var userId = GetUserId();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
 
-        return Ok(new { url = imageUrl });
+        var originalFileName = Path.GetFileName(file.FileName);
+        var blobName = $"{userId}/{Guid.NewGuid():N}_{originalFileName}";
+        var imageUrl = await _blobService.UploadAsync(file, blobName);
+
+        var imageFile = new ImageFile
+        {
+            Id = Guid.NewGuid(),
+            BlobName = blobName,
+            OriginalFileName = originalFileName,
+            Url = imageUrl,
+            ContentType = file.ContentType,
+            SizeInBytes = file.Length,
+            UploadedAtUtc = DateTime.UtcNow,
+            UserId = userId
+        };
+
+        _dbContext.ImageFiles.Add(imageFile);
+        await _dbContext.SaveChangesAsync();
+
+        return Ok(ToResponse(imageFile));
     }
 
     [HttpGet]
     public async Task<IActionResult> GetImages()
     {
-        var images = await _blobService.GetAllAsync();
+        var userId = GetUserId();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var images = await _dbContext.ImageFiles
+            .AsNoTracking()
+            .Where(image => image.UserId == userId)
+            .OrderByDescending(image => image.UploadedAtUtc)
+            .Select(image => ToResponse(image))
+            .ToListAsync();
 
         return Ok(images);
     }
 
-    [HttpDelete("{fileName}")]
-    public async Task<IActionResult> DeleteImage(string fileName)
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteImage(Guid id)
     {
-        await _blobService.DeleteAsync(fileName);
+        var userId = GetUserId();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var image = await _dbContext.ImageFiles
+            .FirstOrDefaultAsync(image => image.Id == id && image.UserId == userId);
+
+        if (image is null)
+        {
+            return NotFound(new { message = "Image not found." });
+        }
+
+        await _blobService.DeleteAsync(image.BlobName);
+
+        _dbContext.ImageFiles.Remove(image);
+        await _dbContext.SaveChangesAsync();
 
         return Ok(new { message = "Image deleted successfully." });
     }
 
-    [HttpGet("content/{fileName}")]
-    public async Task<IActionResult> GetImageContent(string fileName)
+    private string? GetUserId()
     {
-        try
+        return User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+    }
+
+    private static ImageFileResponse ToResponse(ImageFile image)
+    {
+        return new ImageFileResponse
         {
-            var result = await _blobService.DownloadAsync(fileName);
-            return File(result.Content, result.ContentType);
-        }
-        catch (FileNotFoundException)
-        {
-            return NotFound(new { message = "Image not found." });
-        }
+            Id = image.Id,
+            BlobName = image.BlobName,
+            OriginalFileName = image.OriginalFileName,
+            Url = image.Url,
+            ContentType = image.ContentType,
+            SizeInBytes = image.SizeInBytes,
+            UploadedAtUtc = image.UploadedAtUtc
+        };
     }
 }
