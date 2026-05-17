@@ -20,10 +20,10 @@ public class BlobService
             new BlobContainerClient(connectionString, containerName);
     }
 
-    public async Task<string> UploadAsync(IFormFile file)
+    public async Task<string> UploadAsync(IFormFile file, string blobName)
     {
         var blobClient =
-            _containerClient.GetBlobClient(file.FileName);
+            _containerClient.GetBlobClient(blobName);
 
         using var stream = file.OpenReadStream();
 
@@ -47,10 +47,10 @@ public class BlobService
         return images;
     }
 
-    public async Task DeleteAsync(string fileName)
+    public async Task DeleteAsync(string blobName)
     {
         var blobClient =
-            _containerClient.GetBlobClient(fileName);
+            _containerClient.GetBlobClient(blobName);
 
         await blobClient.DeleteIfExistsAsync();
     }
