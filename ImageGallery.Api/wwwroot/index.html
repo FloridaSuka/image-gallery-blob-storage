@@ -1,164 +1,341 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Stillframe Gallery</title>
-    <link rel="stylesheet" href="styles.css?v=3">
-</head>
-<body>
+    <link rel="stylesheet" href="styles.css?v=3" />
+  </head>
+  <body>
     <div class="page-shell">
-        <header class="site-header">
-            <a class="brand" href="/">
-                <span class="brand-mark">S</span>
-                <span class="brand-copy">
-                    <strong>Stillframe</strong>
-                    <span>Image gallery</span>
+      <header class="site-header">
+        <a class="brand" href="/">
+          <span class="brand-mark">S</span>
+          <span class="brand-copy">
+            <strong>Stillframe</strong>
+            <span>Image gallery</span>
+          </span>
+        </a>
+      </header>
+
+      <main class="main-layout">
+        <section id="authView" class="auth-view">
+          <div class="auth-copy">
+            <p class="kicker">Private library</p>
+            <h1>Store your images cleanly.</h1>
+            <p class="lead">
+              Upload, preview, and manage your gallery from one quiet workspace.
+            </p>
+          </div>
+
+          <section class="auth-panel">
+            <div
+              class="auth-tabs"
+              role="tablist"
+              aria-label="Authentication forms"
+            >
+              <button
+                id="loginTab"
+                class="auth-tab is-active"
+                type="button"
+                role="tab"
+                aria-selected="true"
+              >
+                Login
+              </button>
+              <button
+                id="signupTab"
+                class="auth-tab"
+                type="button"
+                role="tab"
+                aria-selected="false"
+              >
+                Sign up
+              </button>
+            </div>
+
+            <form id="loginForm" class="auth-form" novalidate>
+              <div class="form-heading">
+                <h2>Welcome back</h2>
+              </div>
+
+              <label class="field">
+                <span>Email</span>
+                <input
+                  id="loginEmail"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="you@example.com"
+                  required
+                />
+              </label>
+
+              <label class="field">
+                <span>Password</span>
+                <input
+                  id="loginPassword"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  required
+                />
+              </label>
+
+              <button
+                id="loginButton"
+                class="button button-primary button-wide"
+                type="submit"
+              >
+                Login
+              </button>
+            </form>
+
+            <form id="signupForm" class="auth-form hidden" novalidate>
+              <div class="form-heading">
+                <h2>Create account</h2>
+              </div>
+
+              <label class="field">
+                <span>Email</span>
+                <input
+                  id="signupEmail"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="you@example.com"
+                  required
+                />
+              </label>
+
+              <label class="field">
+                <span>Password</span>
+                <input
+                  id="signupPassword"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="6"
+                  placeholder="At least 6 characters"
+                  required
+                />
+              </label>
+
+              <button
+                id="signupButton"
+                class="button button-primary button-wide"
+                type="submit"
+              >
+                Create account
+              </button>
+            </form>
+
+            <div id="authStatus" class="inline-status" aria-live="polite"></div>
+          </section>
+        </section>
+
+        <section id="galleryView" class="gallery-view hidden">
+          <section class="gallery-topbar">
+            <div class="workspace-title">
+              <span class="eyebrow">Library</span>
+              <h1>Images</h1>
+            </div>
+
+            <div id="sessionBar" class="session-bar hidden">
+              <strong id="sessionEmail"></strong>
+              <button
+                id="logoutButton"
+                class="button button-ghost"
+                type="button"
+              >
+                Log out
+              </button>
+            </div>
+          </section>
+
+          <section class="gallery-toolbar">
+            <form id="uploadForm" class="upload-form">
+              <div class="upload-form-main">
+                <label id="dropzone" class="dropzone" for="fileInput">
+                  <input
+                    id="fileInput"
+                    name="file"
+                    type="file"
+                    accept="image/*"
+                    required
+                  />
+                  <span class="dropzone-title">Choose image</span>
+                  <span id="fileLabel" class="dropzone-subtitle"
+                    >or drop one here</span
+                  >
+                </label>
+
+                <label class="toggle-row" for="publicToggle">
+                  <span class="toggle-copy">
+                    <strong>Make public</strong>
+                    <small>Visible in the shared gallery for other users.</small>
+                  </span>
+                  <input id="publicToggle" type="checkbox" />
+                </label>
+              </div>
+
+              <div class="upload-form-actions">
+                <button
+                  id="uploadButton"
+                  class="button button-primary"
+                  type="submit"
+                >
+                  Upload
+                </button>
+                <button
+                  id="refreshButton"
+                  class="button button-secondary"
+                  type="button"
+                >
+                  Refresh
+                </button>
+              </div>
+            </form>
+
+            <div class="workspace-summary">
+              <article class="summary-chip">
+                <span>Images</span>
+                <strong id="imageCountStat">0</strong>
+              </article>
+              <article class="summary-chip">
+                <span>Storage</span>
+                <strong id="storageStat">0 B</strong>
+              </article>
+              <article class="summary-chip">
+                <span>Latest</span>
+                <strong id="latestUploadStat">No uploads yet</strong>
+              </article>
+              <article class="summary-chip">
+                <span>Public</span>
+                <strong id="publicCountStat">0 / 5</strong>
+              </article>
+            </div>
+          </section>
+
+          <section class="gallery-panel">
+            <div class="gallery-heading">
+              <p id="galleryMeta" class="panel-meta">Loading images...</p>
+              <div
+                id="galleryStatus"
+                class="inline-status"
+                aria-live="polite"
+              ></div>
+            </div>
+
+            <div id="gallery" class="gallery-grid" aria-live="polite"></div>
+          </section>
+
+          <section class="public-section">
+            <div class="public-divider"></div>
+            <div class="public-header">
+              <div>
+                <p class="section-label">Shared</p>
+                <h2>Public gallery</h2>
+                <p class="panel-meta">Browse public images from other users.</p>
+              </div>
+              <label
+                class="toggle-row toggle-row-compact"
+                for="showPublicToggle"
+              >
+                <span class="toggle-copy">
+                  <strong>Show public gallery</strong>
                 </span>
-            </a>
-        </header>
+                <input id="showPublicToggle" type="checkbox" />
+              </label>
+            </div>
 
-        <main class="main-layout">
-            <section id="authView" class="auth-view">
-                <div class="auth-copy">
-                    <p class="kicker">Private library</p>
-                    <h1>Store your images cleanly.</h1>
-                    <p class="lead">Upload, preview, and manage your gallery from one quiet workspace.</p>
+            <section
+              id="publicGalleryPanel"
+              class="panel public-gallery-panel hidden"
+            >
+              <div class="panel-heading panel-heading-spread">
+                <div>
+                  <p class="section-label">Feed</p>
+                  <h2>Public images</h2>
                 </div>
+                <p id="publicGalleryMeta" class="panel-meta">
+                  Loading public images...
+                </p>
+              </div>
 
-                <section class="auth-panel">
-                    <div class="auth-tabs" role="tablist" aria-label="Authentication forms">
-                        <button id="loginTab" class="auth-tab is-active" type="button" role="tab" aria-selected="true">Login</button>
-                        <button id="signupTab" class="auth-tab" type="button" role="tab" aria-selected="false">Sign up</button>
-                    </div>
-
-                    <form id="loginForm" class="auth-form" novalidate>
-                        <div class="form-heading">
-                            <h2>Welcome back</h2>
-                        </div>
-
-                        <label class="field">
-                            <span>Email</span>
-                            <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-                        </label>
-
-                        <label class="field">
-                            <span>Password</span>
-                            <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
-                        </label>
-
-                        <button id="loginButton" class="button button-primary button-wide" type="submit">Login</button>
-                    </form>
-
-                    <form id="signupForm" class="auth-form hidden" novalidate>
-                        <div class="form-heading">
-                            <h2>Create account</h2>
-                        </div>
-
-                        <label class="field">
-                            <span>Email</span>
-                            <input id="signupEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-                        </label>
-
-                        <label class="field">
-                            <span>Password</span>
-                            <input id="signupPassword" name="password" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required>
-                        </label>
-
-                        <button id="signupButton" class="button button-primary button-wide" type="submit">Create account</button>
-                    </form>
-
-                    <div id="authStatus" class="inline-status" aria-live="polite"></div>
-                </section>
+              <div
+                id="publicGallery"
+                class="gallery-grid public-gallery-grid"
+                aria-live="polite"
+              ></div>
+              <div class="public-actions">
+                <button
+                  id="loadMorePublicButton"
+                  class="button button-secondary hidden"
+                  type="button"
+                >
+                  Load more
+                </button>
+              </div>
             </section>
-
-            <section id="galleryView" class="gallery-view hidden">
-                <section class="gallery-topbar">
-                    <div class="workspace-title">
-                        <span class="eyebrow">Library</span>
-                        <h1>Images</h1>
-                    </div>
-
-                    <div id="sessionBar" class="session-bar hidden">
-                        <strong id="sessionEmail"></strong>
-                        <button id="logoutButton" class="button button-ghost" type="button">Log out</button>
-                    </div>
-                </section>
-
-                <section class="gallery-toolbar">
-                    <form id="uploadForm" class="upload-form">
-                        <label id="dropzone" class="dropzone" for="fileInput">
-                            <input id="fileInput" name="file" type="file" accept="image/*" required>
-                            <span class="dropzone-title">Choose image</span>
-                            <span id="fileLabel" class="dropzone-subtitle">or drop one here</span>
-                        </label>
-
-                        <button id="uploadButton" class="button button-primary" type="submit">Upload</button>
-                        <button id="refreshButton" class="button button-secondary" type="button">Refresh</button>
-                    </form>
-
-                    <div class="workspace-summary">
-                        <article class="summary-chip">
-                            <span>Images</span>
-                            <strong id="imageCountStat">0</strong>
-                        </article>
-                        <article class="summary-chip">
-                            <span>Storage</span>
-                            <strong id="storageStat">0 B</strong>
-                        </article>
-                        <article class="summary-chip">
-                            <span>Latest</span>
-                            <strong id="latestUploadStat">No uploads yet</strong>
-                        </article>
-                    </div>
-                </section>
-
-                <section class="gallery-panel">
-                    <div class="gallery-heading">
-                        <p id="galleryMeta" class="panel-meta">Loading images...</p>
-                        <div id="galleryStatus" class="inline-status" aria-live="polite"></div>
-                    </div>
-
-                    <div id="gallery" class="gallery-grid" aria-live="polite"></div>
-                </section>
-            </section>
-        </main>
+          </section>
+        </section>
+      </main>
     </div>
 
     <template id="imageCardTemplate">
-        <article class="gallery-card">
-            <button class="gallery-card-media" type="button">
-                <img alt="">
-            </button>
-            <div class="gallery-card-body">
-                <div class="gallery-card-copy">
-                    <h3 class="gallery-card-title"></h3>
-                    <p class="gallery-card-meta"></p>
-                </div>
-                <div class="gallery-card-actions">
-                    <a class="card-link" target="_blank" rel="noreferrer">Open</a>
-                    <button class="button button-danger delete-button" type="button">Delete</button>
-                </div>
+      <article class="gallery-card">
+        <button class="gallery-card-media" type="button">
+          <img alt="" />
+        </button>
+        <div class="gallery-card-body">
+          <div class="gallery-card-copy">
+            <div class="gallery-card-title-row">
+              <h3 class="gallery-card-title"></h3>
+              <span class="visibility-badge hidden"></span>
             </div>
-        </article>
+            <p class="gallery-card-meta"></p>
+            <p class="gallery-card-owner hidden"></p>
+          </div>
+          <div class="gallery-card-actions">
+            <a class="card-link" target="_blank" rel="noreferrer">Open</a>
+            <button class="button button-danger delete-button" type="button">
+              Delete
+            </button>
+          </div>
+        </div>
+      </article>
     </template>
 
     <div id="previewModal" class="preview-modal hidden" aria-hidden="true">
-        <div class="preview-backdrop" data-close-preview="true"></div>
-        <div class="preview-dialog" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
-            <button id="previewCloseButton" class="preview-close" type="button" aria-label="Close preview">Close</button>
-            <div class="preview-image-wrap">
-                <img id="previewImage" alt="">
-            </div>
-            <div class="preview-meta">
-                <div>
-                    <h2 id="previewTitle"></h2>
-                    <p id="previewDescription"></p>
-                </div>
-            </div>
+      <div class="preview-backdrop" data-close-preview="true"></div>
+      <div
+        class="preview-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="previewTitle"
+      >
+        <button
+          id="previewCloseButton"
+          class="preview-close"
+          type="button"
+          aria-label="Close preview"
+        >
+          Close
+        </button>
+        <div class="preview-image-wrap">
+          <img id="previewImage" alt="" />
         </div>
+        <div class="preview-meta">
+          <div>
+            <h2 id="previewTitle"></h2>
+            <p id="previewDescription"></p>
+          </div>
+        </div>
+      </div>
     </div>
 
     <script src="app.js?v=3"></script>
-</body>
+  </body>
 </html>

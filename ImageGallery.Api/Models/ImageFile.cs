@@ -21,6 +21,8 @@ public class ImageFile
 
     public DateTime UploadedAtUtc { get; set; }
 
+    public bool IsPublic { get; set; }
+
     [Required]
     public string UserId { get; set; } = string.Empty;
 

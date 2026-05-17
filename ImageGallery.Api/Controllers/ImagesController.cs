@@ -15,6 +15,9 @@ namespace ImageGallery.Api.Controllers;
 [Route("api/[controller]")]
 public class ImagesController : ControllerBase
 {
+    private const int MaxPublicImagesPerUser = 5;
+    private const int PublicPageSize = 10;
+
     private readonly BlobService _blobService;
     private readonly AppDbContext _dbContext;
 
@@ -25,9 +28,9 @@ public class ImagesController : ControllerBase
     }
 
     [HttpPost("upload")]
-    public async Task<IActionResult> Upload(IFormFile file)
+    public async Task<IActionResult> Upload([FromForm] UploadImageRequest request)
     {
-        if (file == null || file.Length == 0)
+        if (request.File == null || request.File.Length == 0)
         {
             return BadRequest("No file uploaded.");
         }
@@ -38,9 +41,23 @@ public class ImagesController : ControllerBase
             return Unauthorized();
         }
 
-        var originalFileName = Path.GetFileName(file.FileName);
+        if (request.IsPublic)
+        {
+            var publicImagesCount = await _dbContext.ImageFiles
+                .CountAsync(image => image.UserId == userId && image.IsPublic);
+
+            if (publicImagesCount >= MaxPublicImagesPerUser)
+            {
+                return BadRequest(new
+                {
+                    message = $"You can only have {MaxPublicImagesPerUser} public images at a time."
+                });
+            }
+        }
+
+        var originalFileName = Path.GetFileName(request.File.FileName);
         var blobName = $"{userId}/{Guid.NewGuid():N}_{originalFileName}";
-        var imageUrl = await _blobService.UploadAsync(file, blobName);
+        var imageUrl = await _blobService.UploadAsync(request.File, blobName);
 
         var imageFile = new ImageFile
         {
@@ -48,9 +65,10 @@ public class ImagesController : ControllerBase
             BlobName = blobName,
             OriginalFileName = originalFileName,
             Url = imageUrl,
-            ContentType = file.ContentType,
-            SizeInBytes = file.Length,
+            ContentType = request.File.ContentType,
+            SizeInBytes = request.File.Length,
             UploadedAtUtc = DateTime.UtcNow,
+            IsPublic = request.IsPublic,
             UserId = userId
         };
 
@@ -76,6 +94,41 @@ public class ImagesController : ControllerBase
             .ToListAsync();
 
         return Ok(images.Select(ToResponse));
+    }
+
+    [HttpGet("public")]
+    public async Task<IActionResult> GetPublicImages([FromQuery] int skip = 0, [FromQuery] int take = PublicPageSize)
+    {
+        var userId = GetUserId();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        skip = Math.Max(0, skip);
+        take = PublicPageSize;
+
+        var publicImages = await _dbContext.ImageFiles
+            .AsNoTracking()
+            .Include(image => image.User)
+            .Where(image => image.IsPublic && image.UserId != userId)
+            .OrderByDescending(image => image.UploadedAtUtc)
+            .Skip(skip)
+            .Take(take + 1)
+            .ToListAsync();
+
+        var hasMore = publicImages.Count > take;
+        if (hasMore)
+        {
+            publicImages.RemoveAt(publicImages.Count - 1);
+        }
+
+        return Ok(new PublicImagesResponse
+        {
+            Items = publicImages.Select(ToResponse).ToList(),
+            NextSkip = skip + publicImages.Count,
+            HasMore = hasMore
+        });
     }
 
     [HttpDelete("{id:guid}")]
@@ -119,7 +172,9 @@ public class ImagesController : ControllerBase
             Url = _blobService.GetReadUrl(image.BlobName),
             ContentType = image.ContentType,
             SizeInBytes = image.SizeInBytes,
-            UploadedAtUtc = image.UploadedAtUtc
+            UploadedAtUtc = image.UploadedAtUtc,
+            IsPublic = image.IsPublic,
+            OwnerEmail = image.User?.Email
         };
     }
 }

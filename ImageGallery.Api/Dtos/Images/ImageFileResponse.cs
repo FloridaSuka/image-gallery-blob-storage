@@ -15,4 +15,8 @@ public class ImageFileResponse
     public long SizeInBytes { get; set; }
 
     public DateTime UploadedAtUtc { get; set; }
+
+    public bool IsPublic { get; set; }
+
+    public string? OwnerEmail { get; set; }
 }
