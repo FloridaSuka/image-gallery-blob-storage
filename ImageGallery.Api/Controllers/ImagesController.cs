@@ -9,9 +9,9 @@ public class ImagesController : ControllerBase
 {
     private readonly BlobService _blobService;
 
-    public ImagesController()
+    public ImagesController(BlobService blobService)
     {
-        _blobService = new BlobService();
+        _blobService = blobService;
     }
 
     [HttpPost("upload")]
@@ -41,5 +41,19 @@ public class ImagesController : ControllerBase
         await _blobService.DeleteAsync(fileName);
 
         return Ok(new { message = "Image deleted successfully." });
+    }
+
+    [HttpGet("content/{fileName}")]
+    public async Task<IActionResult> GetImageContent(string fileName)
+    {
+        try
+        {
+            var result = await _blobService.DownloadAsync(fileName);
+            return File(result.Content, result.ContentType);
+        }
+        catch (FileNotFoundException)
+        {
+            return NotFound(new { message = "Image not found." });
+        }
     }
 }

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Gallery Tester</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="shell">
+        <section class="hero">
+            <p class="eyebrow">Blob Storage Playground</p>
+            <h1>Upload, browse, and delete images without leaving the API project.</h1>
+            <p class="intro">
+                This lightweight frontend talks directly to <code>/api/images</code> so you can validate the backend flow from a browser instead of Swagger alone.
+            </p>
+        </section>
+
+        <section class="panel controls-panel">
+            <div class="controls-header">
+                <div>
+                    <h2>Test Uploads</h2>
+                    <p>Select an image and send it to Azure Blob Storage.</p>
+                </div>
+                <button id="refreshButton" class="ghost-button" type="button">Refresh gallery</button>
+            </div>
+
+            <form id="uploadForm" class="upload-form">
+                <label class="file-picker" for="fileInput">
+                    <input id="fileInput" name="file" type="file" accept="image/*" required>
+                    <span id="fileLabel">Choose an image</span>
+                </label>
+                <button id="uploadButton" class="primary-button" type="submit">Upload image</button>
+            </form>
+
+            <div id="statusBanner" class="status-banner" aria-live="polite"></div>
+        </section>
+
+        <section class="panel gallery-panel">
+            <div class="gallery-header">
+                <div>
+                    <h2>Stored Images</h2>
+                    <p id="galleryMeta">Loading images...</p>
+                </div>
+            </div>
+
+            <div id="gallery" class="gallery" aria-live="polite"></div>
+        </section>
+    </main>
+
+    <template id="imageCardTemplate">
+        <article class="image-card">
+            <div class="image-frame">
+                <img alt="">
+            </div>
+            <div class="image-details">
+                <div>
+                    <h3 class="image-name"></h3>
+                    <a class="image-link" target="_blank" rel="noreferrer">Open image</a>
+                </div>
+                <button class="danger-button delete-button" type="button">Delete</button>
+            </div>
+        </article>
+    </template>
+
+    <script src="app.js"></script>
+</body>
+</html>
