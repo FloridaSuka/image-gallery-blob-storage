@@ -73,10 +73,9 @@ public class ImagesController : ControllerBase
             .AsNoTracking()
             .Where(image => image.UserId == userId)
             .OrderByDescending(image => image.UploadedAtUtc)
-            .Select(image => ToResponse(image))
             .ToListAsync();
 
-        return Ok(images);
+        return Ok(images.Select(ToResponse));
     }
 
     [HttpDelete("{id:guid}")]
@@ -110,14 +109,14 @@ public class ImagesController : ControllerBase
             ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
     }
 
-    private static ImageFileResponse ToResponse(ImageFile image)
+    private ImageFileResponse ToResponse(ImageFile image)
     {
         return new ImageFileResponse
         {
             Id = image.Id,
             BlobName = image.BlobName,
             OriginalFileName = image.OriginalFileName,
-            Url = image.Url,
+            Url = _blobService.GetReadUrl(image.BlobName),
             ContentType = image.ContentType,
             SizeInBytes = image.SizeInBytes,
             UploadedAtUtc = image.UploadedAtUtc

@@ -1,4 +1,6 @@
 using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
+using Azure.Storage.Sas;
 
 namespace ImageGallery.Api.Services;
 
@@ -39,26 +41,19 @@ public class BlobService
 
         using var stream = file.OpenReadStream();
 
-        await blobClient.UploadAsync(stream, overwrite: true);
+        var uploadOptions = new BlobUploadOptions
+        {
+            HttpHeaders = new BlobHttpHeaders
+            {
+                ContentType = string.IsNullOrWhiteSpace(file.ContentType)
+                    ? "application/octet-stream"
+                    : file.ContentType
+            }
+        };
+
+        await blobClient.UploadAsync(stream, uploadOptions);
 
         return blobClient.Uri.ToString();
-    }
-
-    public async Task<List<string>> GetAllAsync()
-    {
-        await EnsureContainerExistsAsync();
-
-        var images = new List<string>();
-
-        await foreach (var blobItem in _containerClient.GetBlobsAsync())
-        {
-            var blobClient =
-                _containerClient.GetBlobClient(blobItem.Name);
-
-            images.Add(blobClient.Uri.ToString());
-        }
-
-        return images;
     }
 
     public async Task DeleteAsync(string blobName)
@@ -69,5 +64,56 @@ public class BlobService
             _containerClient.GetBlobClient(blobName);
 
         await blobClient.DeleteIfExistsAsync();
+    }
+
+    public string GetReadUrl(string blobName, TimeSpan? lifetime = null)
+    {
+        var blobClient =
+            _containerClient.GetBlobClient(blobName);
+
+        if (!blobClient.CanGenerateSasUri)
+        {
+            return blobClient.Uri.ToString();
+        }
+
+        var sasBuilder = new BlobSasBuilder
+        {
+            BlobContainerName = _containerClient.Name,
+            BlobName = blobName,
+            Resource = "b",
+            ExpiresOn = DateTimeOffset.UtcNow.Add(lifetime ?? TimeSpan.FromMinutes(15))
+        };
+
+        sasBuilder.SetPermissions(BlobSasPermissions.Read);
+
+        return blobClient.GenerateSasUri(sasBuilder).ToString();
+    }
+
+    private static string? GetSetting(
+        IConfiguration configuration,
+        string configurationKey,
+        params string[] environmentVariableNames)
+    {
+        foreach (var environmentVariableName in environmentVariableNames)
+        {
+            var environmentValue = Environment.GetEnvironmentVariable(environmentVariableName);
+            if (!string.IsNullOrWhiteSpace(environmentValue))
+            {
+                return environmentValue;
+            }
+        }
+
+        var configurationValue = configuration[configurationKey];
+        if (!string.IsNullOrWhiteSpace(configurationValue))
+        {
+            return configurationValue;
+        }
+
+        return null;
+    }
+
+    private async Task EnsureContainerExistsAsync()
+    {
+        await _containerClient.CreateIfNotExistsAsync();
     }
 }
