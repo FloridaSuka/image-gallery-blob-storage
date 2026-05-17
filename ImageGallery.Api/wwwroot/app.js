@@ -171,8 +171,8 @@ function renderEmptyState() {
     const emptyState = document.createElement("div");
     emptyState.className = "empty-state";
     emptyState.innerHTML = `
-        <strong>Your gallery is empty.</strong>
-        <span>Upload your first image to start building this account's library.</span>
+        <strong>No images yet.</strong>
+        <span>Upload one to get started.</span>
     `;
 
     gallery.appendChild(emptyState);
@@ -182,7 +182,7 @@ function openPreview(imageItem) {
     previewImage.src = imageItem.url;
     previewImage.alt = imageItem.originalFileName;
     previewTitle.textContent = imageItem.originalFileName;
-    previewDescription.textContent = `${formatBytes(imageItem.sizeInBytes)} • ${formatDate(imageItem.uploadedAtUtc)}`;
+    previewDescription.textContent = `${formatBytes(imageItem.sizeInBytes)} - ${formatDate(imageItem.uploadedAtUtc)}`;
     previewModal.classList.remove("hidden");
     previewModal.setAttribute("aria-hidden", "false");
 }
@@ -249,7 +249,7 @@ async function loadImages() {
             image.src = imageItem.url;
             image.alt = imageItem.originalFileName;
             title.textContent = imageItem.originalFileName;
-            meta.textContent = `${formatBytes(imageItem.sizeInBytes)} • ${formatDate(imageItem.uploadedAtUtc)}`;
+            meta.textContent = `${formatBytes(imageItem.sizeInBytes)} - ${formatDate(imageItem.uploadedAtUtc)}`;
             link.href = imageItem.url;
 
             mediaButton.addEventListener("click", () => {
@@ -370,7 +370,7 @@ logoutButton.addEventListener("click", () => {
 
 fileInput.addEventListener("change", () => {
     const selectedFile = fileInput.files?.[0];
-    fileLabel.textContent = selectedFile ? selectedFile.name : "JPEG, PNG, GIF, WEBP and more.";
+    fileLabel.textContent = selectedFile ? selectedFile.name : "or drop one here";
 });
 
 ["dragenter", "dragover"].forEach((eventName) => {
@@ -424,7 +424,7 @@ uploadForm.addEventListener("submit", async (event) => {
         }
 
         uploadForm.reset();
-        fileLabel.textContent = "JPEG, PNG, GIF, WEBP and more.";
+        fileLabel.textContent = "or drop one here";
         setStatus(galleryStatus, `Uploaded ${payload.originalFileName || file.name}.`, "success");
         await loadImages();
     } catch (error) {
