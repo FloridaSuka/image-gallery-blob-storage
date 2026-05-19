@@ -213,10 +213,21 @@ function renderEmptyState(target, title, subtitle) {
   target.appendChild(emptyState);
 }
 
+function getImageDisplayName(imageItem) {
+  return (
+    imageItem.originalFileName ||
+    imageItem.fileName ||
+    imageItem.blobName?.split('/').pop() ||
+    'Image'
+  );
+}
+
 function openPreview(imageItem) {
+  const displayName = getImageDisplayName(imageItem);
+
   previewImage.src = imageItem.url;
-  previewImage.alt = imageItem.originalFileName;
-  previewTitle.textContent = imageItem.originalFileName;
+  previewImage.alt = displayName;
+  previewTitle.textContent = displayName;
   previewDescription.textContent = `${formatBytes(imageItem.sizeInBytes)} - ${formatDate(imageItem.uploadedAtUtc)}`;
   previewModal.classList.remove('hidden');
   previewModal.setAttribute('aria-hidden', 'false');
@@ -248,6 +259,7 @@ function updateStats(images) {
 
 function createImageCard(imageItem, options = {}) {
   const { showDelete = true, showOwner = false } = options;
+  const displayName = getImageDisplayName(imageItem);
 
   const fragment = imageCardTemplate.content.cloneNode(true);
   const card = fragment.querySelector('.gallery-card');
@@ -261,8 +273,8 @@ function createImageCard(imageItem, options = {}) {
   const visibilityBadge = fragment.querySelector('.visibility-badge');
 
   image.src = imageItem.url;
-  image.alt = imageItem.originalFileName;
-  title.textContent = imageItem.originalFileName;
+  image.alt = displayName;
+  title.textContent = displayName;
   meta.textContent = `${formatBytes(imageItem.sizeInBytes)} • ${formatDate(imageItem.uploadedAtUtc)}`;
   link.href = imageItem.url;
 
@@ -323,17 +335,18 @@ async function loadImages() {
 
     images.forEach((imageItem) => {
       const { fragment, card, deleteButton } = createImageCard(imageItem);
+      const displayName = getImageDisplayName(imageItem);
 
       deleteButton.addEventListener('click', async () => {
         const confirmed = window.confirm(
-          `Delete "${imageItem.originalFileName}"?`,
+          `Delete "${displayName}"?`,
         );
         if (!confirmed) {
           return;
         }
 
         deleteButton.disabled = true;
-        setStatus(galleryStatus, `Deleting ${imageItem.originalFileName}...`);
+        setStatus(galleryStatus, `Deleting ${displayName}...`);
 
         try {
           const deleteResponse = await apiFetch(`/api/images/${imageItem.id}`, {
@@ -347,7 +360,7 @@ async function loadImages() {
           card.remove();
           setStatus(
             galleryStatus,
-            `Deleted ${imageItem.originalFileName}.`,
+            `Deleted ${displayName}.`,
             'success',
           );
           await loadImages();

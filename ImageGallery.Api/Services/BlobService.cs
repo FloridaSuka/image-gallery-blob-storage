@@ -66,6 +66,20 @@ public class BlobService
         await blobClient.DeleteIfExistsAsync();
     }
 
+    public async Task<List<BlobItem>> ListBlobsAsync(string prefix)
+    {
+        await EnsureContainerExistsAsync();
+
+        var blobs = new List<BlobItem>();
+
+        await foreach (var blob in _containerClient.GetBlobsAsync(BlobTraits.None, BlobStates.None, prefix, default))
+        {
+            blobs.Add(blob);
+        }
+
+        return blobs;
+    }
+
     public string GetReadUrl(string blobName, TimeSpan? lifetime = null)
     {
         var blobClient =

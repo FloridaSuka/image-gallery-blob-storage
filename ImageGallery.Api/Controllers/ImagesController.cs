@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using Azure.Storage.Blobs.Models;
 using ImageGallery.Api.Data;
 using ImageGallery.Api.Dtos.Images;
 using ImageGallery.Api.Models;
@@ -17,6 +18,7 @@ public class ImagesController : ControllerBase
 {
     private const int MaxPublicImagesPerUser = 5;
     private const int PublicPageSize = 10;
+    private const string PublicBlobPrefix = "public/";
 
     private readonly BlobService _blobService;
     private readonly AppDbContext _dbContext;
@@ -56,7 +58,7 @@ public class ImagesController : ControllerBase
         }
 
         var originalFileName = Path.GetFileName(request.File.FileName);
-        var blobName = $"{userId}/{Guid.NewGuid():N}_{originalFileName}";
+        var blobName = BuildBlobName(userId, originalFileName, request.IsPublic);
         var imageUrl = await _blobService.UploadAsync(request.File, blobName);
 
         var imageFile = new ImageFile
@@ -99,34 +101,27 @@ public class ImagesController : ControllerBase
     [HttpGet("public")]
     public async Task<IActionResult> GetPublicImages([FromQuery] int skip = 0, [FromQuery] int take = PublicPageSize)
     {
-        var userId = GetUserId();
-        if (userId is null)
-        {
-            return Unauthorized();
-        }
-
         skip = Math.Max(0, skip);
-        take = PublicPageSize;
+        take = take <= 0 ? PublicPageSize : Math.Min(take, PublicPageSize);
 
-        var publicImages = await _dbContext.ImageFiles
-            .AsNoTracking()
-            .Include(image => image.User)
-            .Where(image => image.IsPublic && image.UserId != userId)
-            .OrderByDescending(image => image.UploadedAtUtc)
+        var publicImages = await _blobService.ListBlobsAsync(PublicBlobPrefix);
+        var orderedPublicImages = publicImages
+            .OrderByDescending(blob => blob.Properties.LastModified ?? DateTimeOffset.MinValue)
+            .ThenBy(blob => blob.Name, StringComparer.Ordinal)
             .Skip(skip)
             .Take(take + 1)
-            .ToListAsync();
+            .ToList();
 
-        var hasMore = publicImages.Count > take;
+        var hasMore = orderedPublicImages.Count > take;
         if (hasMore)
         {
-            publicImages.RemoveAt(publicImages.Count - 1);
+            orderedPublicImages.RemoveAt(orderedPublicImages.Count - 1);
         }
 
         return Ok(new PublicImagesResponse
         {
-            Items = publicImages.Select(ToResponse).ToList(),
-            NextSkip = skip + publicImages.Count,
+            Items = orderedPublicImages.Select(ToPublicResponse).ToList(),
+            NextSkip = skip + orderedPublicImages.Count,
             HasMore = hasMore
         });
     }
@@ -168,6 +163,7 @@ public class ImagesController : ControllerBase
         {
             Id = image.Id,
             BlobName = image.BlobName,
+            FileName = image.OriginalFileName,
             OriginalFileName = image.OriginalFileName,
             Url = _blobService.GetReadUrl(image.BlobName),
             ContentType = image.ContentType,
@@ -176,5 +172,28 @@ public class ImagesController : ControllerBase
             IsPublic = image.IsPublic,
             OwnerEmail = image.User?.Email
         };
+    }
+
+    private ImageFileResponse ToPublicResponse(BlobItem blob)
+    {
+        return new ImageFileResponse
+        {
+            BlobName = blob.Name,
+            FileName = Path.GetFileName(blob.Name),
+            OriginalFileName = Path.GetFileName(blob.Name),
+            Url = _blobService.GetReadUrl(blob.Name),
+            ContentType = blob.Properties.ContentType,
+            SizeInBytes = blob.Properties.ContentLength ?? 0,
+            UploadedAtUtc = blob.Properties.LastModified?.UtcDateTime ?? DateTime.MinValue,
+            IsPublic = true
+        };
+    }
+
+    private static string BuildBlobName(string userId, string originalFileName, bool isPublic)
+    {
+        var fileName = $"{Guid.NewGuid():N}_{originalFileName}";
+        return isPublic
+            ? $"{PublicBlobPrefix}{userId}/{fileName}"
+            : $"{userId}/{fileName}";
     }
 }

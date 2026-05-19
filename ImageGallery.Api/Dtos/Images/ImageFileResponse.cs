@@ -6,6 +6,8 @@ public class ImageFileResponse
 
     public string BlobName { get; set; } = string.Empty;
 
+    public string FileName { get; set; } = string.Empty;
+
     public string OriginalFileName { get; set; } = string.Empty;
 
     public string Url { get; set; } = string.Empty;
